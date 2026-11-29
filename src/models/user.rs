@@ -14,7 +14,7 @@ use diesel::prelude::*;
 use diesel::RunQueryDsl;
 
 #[derive(Serialize, Deserialize, Queryable, Insertable, Debug, Identifiable, AsChangeset, Clone)]
-#[table_name = "users"]
+#[diesel(table_name = users)]
 pub struct User {
     pub id: Uuid,
     pub hash: Vec<u8>,
@@ -28,7 +28,7 @@ pub struct User {
 }
 
 #[derive(Debug, Insertable)]
-#[table_name = "users"]
+#[diesel(table_name = users)]
 pub struct InsertableUser {
     pub hash: Vec<u8>,
     pub salt: String,
@@ -206,7 +206,7 @@ impl User {
             email: "".to_string(),
             user_name: "dummy".to_string(),
             slug: "".to_string(),
-            created_at: NaiveDateTime::from_timestamp_opt(1_000_000_000, 0).unwrap(),
+            created_at: chrono::DateTime::from_timestamp(1_000_000_000, 0).unwrap().naive_utc(),
             role: "".to_string(),
             validated: false,
         }
@@ -234,16 +234,16 @@ impl From<User> for SlimUser {
 
 // Utility Functions
 pub fn make_salt() -> String {
-    use rand::Rng;
+    use rand::RngExt;
     const CHARSET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ\
                             abcdefghijklmnopqrstuvwxyz\
                             0123456789)(*&^%$#@!~";
     const PASSWORD_LEN: usize = 128;
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     let password: String = (0..PASSWORD_LEN)
         .map(|_| {
-            let idx = rng.gen_range(0..CHARSET.len());
+            let idx = rng.random_range(0..CHARSET.len());
             CHARSET[idx] as char
         })
         .collect();

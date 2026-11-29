@@ -4,12 +4,13 @@ pub mod database;
 pub mod errors;
 pub mod schema;
 
-use tera::{Tera, Context};
+use tera::{Tera, Context, TeraResult};
+use fluent_templates::{FluentLoader, static_loader};
 use actix_identity::Identity;
 use actix_session::Session;
 
-use rand::{thread_rng, Rng};
-use rand::distributions::Alphanumeric;
+use rand::RngExt;
+use rand::distr::Alphanumeric;
 
 use sendgrid::SGClient;
 
@@ -20,6 +21,22 @@ extern crate diesel;
 extern crate diesel_migrations;
 
 pub const APP_NAME: &str = "YOUR APP NAME";
+
+static_loader! {
+    static LOCALES = {
+        locales: "./i18n/",
+        fallback_language: "en",
+        customise: |bundle| bundle.set_use_isolating(false),
+    };
+}
+
+/// Load all templates, registering functions first so Tera 2 can verify them at load time.
+pub fn load_templates() -> TeraResult<Tera> {
+    let mut tera = Tera::new();
+    tera.register_function("fluent", FluentLoader::new(&*LOCALES));
+    tera.load_from_glob("templates/**/*")?;
+    Ok(tera)
+}
 
 #[derive(Clone, Debug)]
 pub struct AppData {
@@ -132,8 +149,8 @@ pub fn generate_unique_code(mut characters: usize, dashes: bool) -> String {
         characters = 64;
     };
 
-    let mut rand_string: String = thread_rng()
-        .sample_iter(&Alphanumeric)
+    let mut rand_string: String = rand::rng()
+        .sample_iter(Alphanumeric)
         .take(characters)
         .map(char::from)
         .collect();

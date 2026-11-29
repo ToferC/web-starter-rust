@@ -2,9 +2,9 @@ use crate::{errors::CustomError, models::InsertableCreature};
 use chrono::Duration;
 use diesel::pg::PgConnection;
 use diesel::r2d2::ConnectionManager;
-use lazy_static::lazy_static;
 use r2d2;
 use std::env;
+use std::sync::LazyLock;
 use crate::models::{User, UserData};
 use uuid::Uuid;
 
@@ -15,20 +15,18 @@ pub type DbConnection = r2d2::PooledConnection<ConnectionManager<PgConnection>>;
 
 const MIGRATIONS: EmbeddedMigrations = embed_migrations!();
 
-lazy_static! {
-    static ref POOL: Pool = {
-        let db_url = env::var("DATABASE_URL").expect("Database url not set");
-        let manager = ConnectionManager::<PgConnection>::new(db_url);
-        Pool::new(manager).expect("Failed to create DB pool")
-    };
-}
+static POOL: LazyLock<Pool> = LazyLock::new(|| {
+    let db_url = env::var("DATABASE_URL").expect("Database url not set");
+    let manager = ConnectionManager::<PgConnection>::new(db_url);
+    Pool::new(manager).expect("Failed to create DB pool")
+});
 
 fn run_migration(conn: &mut PgConnection) {
     conn.run_pending_migrations(MIGRATIONS).unwrap();
 }
 
 pub fn init() {
-    lazy_static::initialize(&POOL);
+    LazyLock::force(&POOL);
     let mut conn = connection().expect("Failed to get DB connection");
     run_migration(&mut conn);
 
