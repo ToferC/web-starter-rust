@@ -1,8 +1,7 @@
 use actix_web::{HttpServer, App, middleware, web};
-use dotenv::dotenv;
+use dotenvy::dotenv;
 use std::env;
 use tera::Tera;
-use tera_text_filters::snake_case;
 use actix_identity::IdentityMiddleware;
 use actix_session::{SessionMiddleware, storage::CookieSessionStore};
 use actix_web::cookie::Key;
@@ -32,8 +31,7 @@ static_loader! {
 async fn main() -> std::io::Result<()> {
 
     dotenv().ok();
-    std::env::set_var("RUST_LOG", "actix_web=info");
-    env_logger::init();
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("actix_web=info")).init();
 
     let environment = env::var("ENVIRONMENT");
 
@@ -69,7 +67,6 @@ async fn main() -> std::io::Result<()> {
         let mut tera = Tera::new(
             "templates/**/*").unwrap();
 
-        tera.register_filter("snake_case", snake_case);
         tera.full_reload().expect("Error running auto-reload with Tera");
         tera.register_function("fluent", FluentLoader::new(&*LOCALES));
 

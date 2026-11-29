@@ -8,8 +8,8 @@ use tera::{Tera, Context};
 use actix_identity::Identity;
 use actix_session::Session;
 
-use rand::{thread_rng, Rng};
-use rand::distributions::Alphanumeric;
+use rand::RngExt;
+use rand::distr::Alphanumeric;
 
 use sendgrid::SGClient;
 
@@ -132,8 +132,8 @@ pub fn generate_unique_code(mut characters: usize, dashes: bool) -> String {
         characters = 64;
     };
 
-    let mut rand_string: String = thread_rng()
-        .sample_iter(&Alphanumeric)
+    let mut rand_string: String = rand::rng()
+        .sample_iter(Alphanumeric)
         .take(characters)
         .map(char::from)
         .collect();
