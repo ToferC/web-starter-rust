@@ -1,7 +1,6 @@
 use actix_web::{HttpServer, App, middleware, web};
 use dotenvy::dotenv;
 use std::env;
-use tera::Tera;
 use actix_identity::IdentityMiddleware;
 use actix_session::{SessionMiddleware, storage::CookieSessionStore};
 use actix_web::cookie::Key;
@@ -12,20 +11,10 @@ use web_starter::APP_NAME;
 use web_starter::handlers;
 use web_starter::AppData;
 use web_starter::database;
-
-use fluent_templates::{FluentLoader, static_loader};
-// https://lib.rs/crates/fluent-templates
+use web_starter::load_templates;
 
 // Setup for serving static files
 include!(concat!(env!("OUT_DIR"), "/generated.rs"));
-
-static_loader! {
-    static LOCALES = {
-        locales: "./i18n/",
-        fallback_language: "en",
-        customise: |bundle| bundle.set_use_isolating(false),
-    };
-}
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -61,20 +50,16 @@ async fn main() -> std::io::Result<()> {
         Err(err) => panic!("Must supply API key in env variables to use: {}", err),
     };
 
+    let tera = load_templates().expect("Unable to load templates");
+
     println!("Serving {} on {}:{}", APP_NAME, &host, &port);
 
     HttpServer::new(move || {
-        let mut tera = Tera::new(
-            "templates/**/*").unwrap();
-
-        tera.full_reload().expect("Error running auto-reload with Tera");
-        tera.register_function("fluent", FluentLoader::new(&*LOCALES));
-
         // mail client
         let sg = SGClient::new(sendgrid_key.clone());
 
         let data = web::Data::new(AppData {
-            tmpl: tera,
+            tmpl: tera.clone(),
             mail_client: sg,
         });
 

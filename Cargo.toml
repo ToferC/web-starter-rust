@@ -34,11 +34,11 @@ regex = "1.13"
 env_logger = "0.11"
 
 # templating
-tera = "1.20"
+tera = { version = "2.4", features = ["glob_fs"] }
 Inflector = "0.11.4"
 
 # localization
-fluent-templates = { version = "0.14", features = ["tera"] }
+fluent-templates = { version = "0.15", features = ["tera"] }
 deepl-api = { git = "https://github.com/ToferC/deepl-api-rs.git", branch="master" }
 
 # email
