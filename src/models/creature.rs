@@ -10,6 +10,7 @@ use crate::database::connection;
 use diesel::prelude::*;
 use diesel::{RunQueryDsl, QueryDsl};
 use diesel_derive_enum::DbEnum;
+use inflector::Inflector;
 
 #[derive(Serialize, Deserialize, Queryable, Insertable, Debug, Identifiable, AsChangeset, Clone)]
 #[diesel(table_name = creatures)]
@@ -17,7 +18,7 @@ pub struct Creature {
     pub id: Uuid,
     pub creator_id: Uuid,
     pub creature_name: String,
-    pub found_in: Vec<Locales>,
+    pub found_in: Vec<Option<Locales>>,
     pub rarity: Rarity,
     pub circle_rank: i32,
     pub dexterity: i32,
@@ -39,7 +40,7 @@ pub struct Creature {
     pub actions: i32,
     pub recovery_rolls: i32,
     pub slug: String,
-    pub image_url: String,
+    pub image_url: Option<String>,
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
 }
@@ -83,20 +84,24 @@ impl Creature {
         Ok(res)
     }
 
-    pub fn get_by_name(name: &String) -> Result<Vec<Self>, CustomError> {
+    pub fn get_by_name(name: &str) -> Result<Vec<Self>, CustomError> {
         let mut conn = connection()?;
 
         let res = creatures::table
             .filter(creatures::creature_name.ilike(format!("%{}%", name)))
             .load::<Creature>(&mut conn)?;
+
+        Ok(res)
     }
 
-    pub fn get_by_slug(slug: &String) -> Result<Self, CustomError> {
+    pub fn get_by_slug(slug: &str) -> Result<Self, CustomError> {
         let mut conn = connection()?;
 
         let res = creatures::table
             .filter(creatures::slug.eq(slug))
             .first::<Creature>(&mut conn)?;
+
+        Ok(res)
     }
 
     pub fn update(&mut self) -> Result<Self, CustomError> {
@@ -136,13 +141,13 @@ pub enum Locales {
     Any,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize, Insertable, Queryable)]
+#[derive(Debug, Clone, Deserialize, Serialize, Insertable)]
 /// Referenced by Roles, TeamOwnership, OrgOwnership
 #[diesel(table_name = creatures)]
 pub struct InsertableCreature {
     pub creator_id: Uuid,
     pub creature_name: String,
-    pub found_in: Vec<Locales>,
+    pub found_in: Vec<Option<Locales>>,
     pub rarity: Rarity,
     pub circle_rank: i32,
     pub dexterity: i32,
@@ -164,20 +169,17 @@ pub struct InsertableCreature {
     pub actions: i32,
     pub recovery_rolls: i32,
     pub slug: String,
-    pub image_url: String,
+    pub image_url: Option<String>,
 }
 
 impl InsertableCreature {
 
     pub fn default(creator_id: Uuid) -> Self {
 
-        let locales = Locales::Jungle;
-        let today = chrono::Utc::now().naive_utc();
-
         InsertableCreature {
             creator_id,
             creature_name: "Esparaga".to_string(),
-            found_in: locales,
+            found_in: vec![Some(Locales::Jungle)],
             rarity: Rarity::Rare,
             circle_rank: 5,
             dexterity: 10,
@@ -198,7 +200,7 @@ impl InsertableCreature {
             knockdown: 10,
             actions: 2,
             recovery_rolls: 3,
-            image_url: "hdahdksfashf".to_string(),
+            image_url: None,
             slug: "esparaga".to_owned(),
         }
     }
@@ -206,7 +208,7 @@ impl InsertableCreature {
     pub fn new(
         creator_id: Uuid,
         creature_name: String,
-        found_in: Vec<Locales>,
+        found_in: Vec<Option<Locales>>,
         rarity: Rarity,
         circle_rank: i32,
         dexterity: i32,
@@ -256,7 +258,7 @@ impl InsertableCreature {
             actions,
             recovery_rolls,
             slug,
-            image_url: "default_image_url".as_string(),
+            image_url: None,
         }
     }
 }
